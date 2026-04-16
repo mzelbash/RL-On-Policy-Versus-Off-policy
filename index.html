@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>On-Policy vs Off-Policy Learning</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.75;
+      color: #1a1a2e;
+      background: #f5f0ff;
+      padding: 30px 20px;
+    }
+
+    .page {
+      max-width: 880px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      padding: 48px 56px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 36px;
+      border-bottom: 3px solid #7c3aed;
+      padding-bottom: 24px;
+    }
+    .header h1 { font-size: 1.85em; color: #1a1a2e; font-weight: 800; line-height: 1.3; }
+    .header h3 { font-size: 1em; font-weight: 500; color: #7c3aed; margin-top: 6px; }
+    .header .subtitle { margin-top: 8px; font-size: 1em; color: #555; }
+
+    /* Section heading */
+    .section-heading {
+      font-size: 1.12em;
+      font-weight: 800;
+      color: #1a1a2e;
+      margin-bottom: 14px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid #e0e0e0;
+    }
+
+    /* Core idea banner */
+    .core-idea {
+      background: #faf5ff;
+      border-left: 6px solid #7c3aed;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-bottom: 36px;
+      font-size: 0.97em;
+    }
+    .core-idea strong { color: #4c1d95; }
+    .core-idea .two-lines {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .core-idea .def-box {
+      border-radius: 7px;
+      padding: 10px 14px;
+      font-size: 0.93em;
+      font-weight: 600;
+    }
+    .def-on  { background: #dbeafe; color: #1e3a8a; border: 1px solid #93c5fd; }
+    .def-off { background: #ffe4e6; color: #9f1239; border: 1px solid #fca5a5; }
+
+    /* The one key visual */
+    .policy-visual {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 36px;
+    }
+    .pv-card {
+      border-radius: 10px;
+      padding: 22px;
+      border-top: 5px solid;
+    }
+    .pv-on  { border-color: #2563eb; background: #eff6ff; }
+    .pv-off { border-color: #e11d48; background: #fff1f2; }
+
+    .pv-card .tag {
+      display: inline-block;
+      font-size: 0.78em;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 2px 10px;
+      border-radius: 20px;
+      margin-bottom: 10px;
+    }
+    .pv-on  .tag { background: #dbeafe; color: #1e3a8a; }
+    .pv-off .tag { background: #ffe4e6; color: #9f1239; }
+
+    .pv-card h2 { font-size: 1.1em; font-weight: 800; margin-bottom: 10px; }
+    .pv-on  h2 { color: #1e3a8a; }
+    .pv-off h2 { color: #9f1239; }
+
+    /* Policy equality / inequality display */
+    .policy-eq {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px 0 14px;
+      font-size: 0.92em;
+    }
+    .pol-box {
+      border-radius: 6px;
+      padding: 7px 13px;
+      font-weight: 700;
+      font-size: 0.95em;
+      text-align: center;
+    }
+    .pol-behavior-on { background: #2563eb; color: #fff; }
+    .pol-behavior-off { background: #e11d48; color: #fff; }
+    .pol-learn-on    { background: #2563eb; color: #fff; }
+    .pol-learn-off   { background: #7c3aed; color: #fff; }
+    .pol-sign-eq  { font-size: 1.4em; color: #16a34a; font-weight: 900; }
+    .pol-sign-neq { font-size: 1.4em; color: #dc2626; font-weight: 900; }
+
+    .pv-card .quote {
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-size: 0.9em;
+      font-style: italic;
+      margin-top: 10px;
+    }
+    .pv-on  .quote { background: #dbeafe; color: #1e40af; }
+    .pv-off .quote { background: #ffe4e6; color: #9f1239; }
+
+    .pv-card .algo-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .algo-pill {
+      font-size: 0.82em;
+      font-weight: 700;
+      border-radius: 20px;
+      padding: 3px 10px;
+    }
+    .pv-on  .algo-pill { background: #bfdbfe; color: #1e3a8a; }
+    .pv-off .algo-pill { background: #fecdd3; color: #9f1239; }
+
+    /* Update rule section */
+    .update-section { margin-bottom: 36px; }
+
+    .update-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .math-box {
+      background: #1a1a2e;
+      border-radius: 10px;
+      padding: 20px 24px;
+    }
+    .math-box .label {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 0.8em;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .math-box.blue  .label { color: #60a5fa; }
+    .math-box.red   .label { color: #f87171; }
+    .math-line {
+      font-family: 'Courier New', monospace;
+      font-size: 0.97em;
+      color: #f8f8f2;
+      line-height: 2.1;
+    }
+    .hl-on   { color: #60a5fa; font-weight: 700; }
+    .hl-off  { color: #f87171; font-weight: 700; }
+    .hl-r    { color: #fbbf24; }
+    .hl-g    { color: #8be9fd; }
+    .hl-q    { color: #bd93f9; }
+    .hl-max  { color: #a8ff78; font-weight: 700; }
+
+    /* Annotation under formulas */
+    .formula-note {
+      border-radius: 8px;
+      padding: 13px 16px;
+      font-size: 0.88em;
+      margin-top: 10px;
+    }
+    .formula-note.on-note  { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; }
+    .formula-note.off-note { background: #fff1f2; border: 1px solid #fecdd3; color: #9f1239; }
+    .formula-note strong { display: block; margin-bottom: 4px; }
+
+    /* The critical difference callout */
+    .diff-callout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 2px solid #e0e0e0;
+      margin: 20px 0 36px;
+    }
+    .diff-side {
+      padding: 18px 20px;
+      font-size: 0.92em;
+    }
+    .diff-on  { background: #eff6ff; border-right: 2px solid #e0e0e0; }
+    .diff-off { background: #fff1f2; }
+    .diff-side h3 { font-size: 0.93em; font-weight: 800; margin-bottom: 8px; }
+    .diff-on  h3 { color: #1e3a8a; }
+    .diff-off h3 { color: #9f1239; }
+    .diff-side .next-action {
+      display: inline-block;
+      font-family: 'Courier New', monospace;
+      font-weight: 800;
+      font-size: 0.97em;
+      border-radius: 5px;
+      padding: 4px 10px;
+      margin: 6px 0;
+    }
+    .diff-on  .next-action { background: #2563eb; color: #fff; }
+    .diff-off .next-action { background: #e11d48; color: #fff; }
+
+    /* Robot navigation example */
+    .example-section { margin-bottom: 36px; }
+
+    .robot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .robot-box {
+      border-radius: 8px;
+      padding: 20px;
+      font-size: 0.93em;
+    }
+    .robot-on  { background: #eff6ff; border: 1px solid #93c5fd; border-top: 4px solid #2563eb; }
+    .robot-off { background: #fff1f2; border: 1px solid #fca5a5; border-top: 4px solid #e11d48; }
+    .robot-box h3 { font-weight: 800; font-size: 0.97em; margin-bottom: 10px; }
+    .robot-on  h3 { color: #1e3a8a; }
+    .robot-off h3 { color: #9f1239; }
+
+    .scenario {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 8px;
+      align-items: flex-start;
+      font-size: 0.91em;
+    }
+    .scenario-label {
+      flex-shrink: 0;
+      font-weight: 700;
+      font-size: 0.82em;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-top: 2px;
+    }
+    .robot-on  .scenario-label { background: #2563eb; color: #fff; }
+    .robot-off .scenario-label { background: #e11d48; color: #fff; }
+
+    /* Tradeoffs */
+    .tradeoff-section { margin-bottom: 36px; }
+
+    .tradeoff-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .tradeoff-box {
+      border-radius: 8px;
+      padding: 18px;
+      font-size: 0.92em;
+    }
+    .tradeoff-on  { background: #eff6ff; border: 1px solid #bfdbfe; }
+    .tradeoff-off { background: #fff1f2; border: 1px solid #fecdd3; }
+    .tradeoff-box h3 { font-weight: 800; font-size: 0.95em; margin-bottom: 10px; }
+    .tradeoff-on  h3 { color: #1e3a8a; }
+    .tradeoff-off h3 { color: #9f1239; }
+    .tradeoff-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 0.91em;
+      align-items: flex-start;
+    }
+    .tradeoff-row .icon { flex-shrink: 0; font-weight: 800; }
+    .tradeoff-on  .icon { color: #2563eb; }
+    .tradeoff-off .icon { color: #e11d48; }
+
+    /* Comparison table */
+    .comparison-section { margin-bottom: 36px; }
+
+    table.main {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91em;
+    }
+    table.main thead tr { background: #1a1a2e; color: #fff; }
+    table.main thead th { padding: 11px 14px; text-align: left; font-weight: 700; }
+    table.main thead th:first-child { width: 28%; }
+    table.main tbody tr:nth-child(even) { background: #f8f9fa; }
+    table.main tbody tr:nth-child(odd)  { background: #fff; }
+    table.main tbody td {
+      padding: 9px 14px;
+      border-bottom: 1px solid #e0e0e0;
+      vertical-align: middle;
+    }
+    table.main tbody td:first-child { font-weight: 700; color: #7c3aed; }
+    .on-cell  { color: #1e3a8a; font-weight: 600; }
+    .off-cell { color: #9f1239; font-weight: 600; }
+
+    /* Summary */
+    .summary {
+      background: #1a1a2e;
+      color: #fff;
+      border-radius: 10px;
+      padding: 26px 30px;
+      text-align: center;
+    }
+    .summary .big-rule {
+      font-size: 1.1em;
+      font-weight: 800;
+      color: #a8ff78;
+      margin-bottom: 10px;
+    }
+    .summary .one-liner {
+      font-size: 0.96em;
+      color: #ddd;
+      max-width: 660px;
+      margin: 0 auto 22px;
+      line-height: 1.75;
+    }
+    .summary .pills {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      border-radius: 8px;
+      padding: 12px 18px;
+      font-weight: 700;
+      font-size: 0.9em;
+      min-width: 210px;
+      text-align: left;
+    }
+    .pill .when { font-size: 0.8em; font-weight: 400; opacity: 0.85; display: block; margin-bottom: 4px; }
+    .pill-on  { background: #2563eb; color: #fff; }
+    .pill-off { background: #e11d48; color: #fff; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .page { box-shadow: none; border-radius: 0; padding: 30px 40px; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>On-Policy vs Off-Policy Learning</h1>
+    <h3>Dr. Elbasheer</h3>
+    <div class="subtitle">Reinforcement Learning: How the Agent Learns Relative to What It Does</div>
+  </div>
+
+  <!-- Core idea -->
+  <div class="core-idea">
+    <strong>The one question that separates them:</strong> Is the agent learning about the same policy it is using to act, or a different one?
+    <div class="two-lines">
+      <div class="def-box def-on">On-policy: Behavior policy = Learning policy. The agent learns from what it actually does.</div>
+      <div class="def-box def-off">Off-policy: Behavior policy &ne; Learning policy. The agent learns about something different from what it does.</div>
+    </div>
+  </div>
+
+  <!-- Policy visual cards -->
+  <div class="section-heading">The core distinction</div>
+  <div class="policy-visual">
+
+    <div class="pv-card pv-on">
+      <span class="tag">On-Policy</span>
+      <h2>Learn from what you do</h2>
+      <div class="policy-eq">
+        <div class="pol-box pol-behavior-on">Behavior &pi;</div>
+        <div class="pol-sign-eq">=</div>
+        <div class="pol-box pol-learn-on">Learning &pi;</div>
+      </div>
+      <p style="font-size:0.92em; color:#444;">
+        The same policy is used to both select actions and to update the value estimates.
+        The agent evaluates the actions it actually chose, not hypothetical better ones.
+      </p>
+      <div class="quote">"I learn from what I actually do."</div>
+      <div class="algo-pills">
+        <span class="algo-pill">SARSA</span>
+        <span class="algo-pill">Policy Gradient</span>
+        <span class="algo-pill">Actor-Critic</span>
+        <span class="algo-pill">PPO</span>
+      </div>
+    </div>
+
+    <div class="pv-card pv-off">
+      <span class="tag">Off-Policy</span>
+      <h2>Learn the best, regardless of what you do</h2>
+      <div class="policy-eq">
+        <div class="pol-box pol-behavior-off">Behavior &pi;<sub>b</sub></div>
+        <div class="pol-sign-neq">&ne;</div>
+        <div class="pol-box pol-learn-off">Learning &pi;*</div>
+      </div>
+      <p style="font-size:0.92em; color:#444;">
+        One policy (often exploratory) is used to collect experience.
+        A separate target policy (often greedy/optimal) is what the agent actually learns.
+        The two are decoupled.
+      </p>
+      <div class="quote">"I explore freely, but I learn the optimal strategy."</div>
+      <div class="algo-pills">
+        <span class="algo-pill">Q-learning</span>
+        <span class="algo-pill">DQN</span>
+        <span class="algo-pill">Double DQN</span>
+        <span class="algo-pill">Experience Replay</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update rules -->
+  <div class="update-section">
+    <div class="section-heading">The update rules</div>
+    <p style="font-size:0.93em; margin-bottom:14px;">
+      Both algorithms look almost identical. The difference is one term: what action is used in the next step.
+    </p>
+    <div class="update-grid">
+      <div>
+        <div class="math-box blue">
+          <div class="label">SARSA (On-Policy)</div>
+          <div class="math-line">
+            <span class="hl-q">Q(s,a)</span> &larr; <span class="hl-q">Q(s,a)</span> +
+            <span class="hl-g">&alpha;</span> [
+            <span class="hl-r">r</span> +
+            <span class="hl-g">&gamma;</span>
+            <span class="hl-on">Q(s', a')</span>
+            &minus; <span class="hl-q">Q(s,a)</span> ]
+          </div>
+        </div>
+        <div class="formula-note on-note">
+          <strong>a' is the action actually taken next</strong>
+          The agent follows its current policy to pick a', then uses that Q-value.
+          If the agent took a suboptimal action, the update reflects that suboptimal choice.
+        </div>
+      </div>
+      <div>
+        <div class="math-box red">
+          <div class="label">Q-learning (Off-Policy)</div>
+          <div class="math-line">
+            <span class="hl-q">Q(s,a)</span> &larr; <span class="hl-q">Q(s,a)</span> +
+            <span class="hl-g">&alpha;</span> [
+            <span class="hl-r">r</span> +
+            <span class="hl-g">&gamma;</span>
+            <span class="hl-max">max<sub>a'</sub></span>
+            <span class="hl-off">Q(s', a')</span>
+            &minus; <span class="hl-q">Q(s,a)</span> ]
+          </div>
+        </div>
+        <div class="formula-note off-note">
+          <strong>max over all possible next actions</strong>
+          The agent may have taken any action to explore, but the update always uses
+          the best possible next action. The learning target is always optimal.
+        </div>
+      </div>
+    </div>
+
+    <!-- The critical difference -->
+    <div class="diff-callout">
+      <div class="diff-side diff-on">
+        <h3>SARSA uses: Q(s', a')</h3>
+        <div class="next-action">a' = action you actually took</div>
+        <p>If you fell into a risky state because of an exploratory move, SARSA penalizes you for it.
+        It learns the value of the policy you are running, including its exploration mistakes.</p>
+      </div>
+      <div class="diff-side diff-off">
+        <h3>Q-learning uses: max Q(s', a')</h3>
+        <div class="next-action">a' = best possible action</div>
+        <p>Regardless of what you actually did next, the update targets the optimal action.
+        Exploration behavior does not pollute the value estimates of the target policy.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Robot example -->
+  <div class="example-section">
+    <div class="section-heading">Example: robot navigation</div>
+    <p style="font-size:0.93em; margin-bottom:14px;">
+      A robot is navigating a room. It sometimes explores randomly (epsilon-greedy).
+      Suppose the robot is in state s, takes action a (go right), receives reward r,
+      and lands in state s'. Now it needs to update Q(s, a). Here is what each method does:
+    </p>
+    <div class="robot-grid">
+      <div class="robot-box robot-on">
+        <h3>SARSA (On-Policy)</h3>
+        <div class="scenario">
+          <span class="scenario-label">What happened</span>
+          <span>The robot randomly explored and turned left in s' (a suboptimal move)</span>
+        </div>
+        <div class="scenario">
+          <span class="scenario-label">Update uses</span>
+          <span>Q(s', left) -- the value of the action actually taken, even though it was not the best</span>
+        </div>
+        <div class="scenario">
+          <span class="scenario-label">What it learns</span>
+          <span>The value of being in state s taking action a, under the current behavior (including random exploration). It is learning how good its actual behavior is.</span>
+        </div>
+      </div>
+      <div class="robot-box robot-off">
+        <h3>Q-learning (Off-Policy)</h3>
+        <div class="scenario">
+          <span class="scenario-label">What happened</span>
+          <span>The robot randomly explored and turned left in s' (same situation)</span>
+        </div>
+        <div class="scenario">
+          <span class="scenario-label">Update uses</span>
+          <span>max Q(s', a') -- the value of the best action from s', regardless of what was taken</span>
+        </div>
+        <div class="scenario">
+          <span class="scenario-label">What it learns</span>
+          <span>The value of being in state s taking action a, assuming optimal play afterward. It is learning the optimal policy even while exploring randomly.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tradeoffs -->
+  <div class="tradeoff-section">
+    <div class="section-heading">Tradeoffs</div>
+    <div class="tradeoff-grid">
+      <div class="tradeoff-box tradeoff-on">
+        <h3>On-Policy</h3>
+        <div class="tradeoff-row"><span class="icon">+</span><span>More stable and consistent: learning reflects actual behavior</span></div>
+        <div class="tradeoff-row"><span class="icon">+</span><span>Safer in environments where exploration is costly or risky</span></div>
+        <div class="tradeoff-row"><span class="icon">+</span><span>Works well with continuous action spaces (policy gradient methods)</span></div>
+        <div class="tradeoff-row"><span class="icon">-</span><span>Cannot reuse old experience from a different policy (no experience replay)</span></div>
+        <div class="tradeoff-row"><span class="icon">-</span><span>Sample efficiency is lower: each sample is used once and discarded</span></div>
+      </div>
+      <div class="tradeoff-box tradeoff-off">
+        <h3>Off-Policy</h3>
+        <div class="tradeoff-row"><span class="icon">+</span><span>Can reuse experience collected under any policy (experience replay)</span></div>
+        <div class="tradeoff-row"><span class="icon">+</span><span>More sample efficient: old data is still useful</span></div>
+        <div class="tradeoff-row"><span class="icon">+</span><span>Can learn the optimal policy while exploring safely</span></div>
+        <div class="tradeoff-row"><span class="icon">-</span><span>Can be less stable due to the gap between behavior and target policy</span></div>
+        <div class="tradeoff-row"><span class="icon">-</span><span>Requires careful design when behavior and target policies diverge too much</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comparison table -->
+  <div class="comparison-section">
+    <div class="section-heading">Quick summary</div>
+    <table class="main">
+      <thead>
+        <tr>
+          <th>Property</th>
+          <th>On-Policy (SARSA)</th>
+          <th>Off-Policy (Q-learning)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Behavior policy</td>
+          <td class="on-cell">Same as learning policy</td>
+          <td class="off-cell">Can be different (e.g. random)</td>
+        </tr>
+        <tr>
+          <td>Learning target</td>
+          <td class="on-cell">Value of current policy &pi;</td>
+          <td class="off-cell">Value of optimal policy &pi;*</td>
+        </tr>
+        <tr>
+          <td>Next action in update</td>
+          <td class="on-cell">a' actually taken by the agent</td>
+          <td class="off-cell">max over all actions (best possible)</td>
+        </tr>
+        <tr>
+          <td>Learns from exploration mistakes</td>
+          <td class="on-cell">Yes (update includes them)</td>
+          <td class="off-cell">No (update ignores them)</td>
+        </tr>
+        <tr>
+          <td>Can use experience replay</td>
+          <td class="on-cell">No (data must come from current policy)</td>
+          <td class="off-cell">Yes (old data remains valid)</td>
+        </tr>
+        <tr>
+          <td>Sample efficiency</td>
+          <td class="on-cell">Lower</td>
+          <td class="off-cell">Higher</td>
+        </tr>
+        <tr>
+          <td>Stability</td>
+          <td class="on-cell">More stable</td>
+          <td class="off-cell">Can be less stable</td>
+        </tr>
+        <tr>
+          <td>Typical use case</td>
+          <td class="on-cell">Safe exploration, continuous control</td>
+          <td class="off-cell">Discrete actions, large-scale training</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="big-rule">Therefore, we can easily say/div>
+    <div class="one-liner">
+      On-policy learns the value of the policy it is currently following (including its exploratory moves),
+      while off-policy learns the value of the optimal policy regardless of how it actually behaves.
+      The difference comes down to one word in the update rule: <em>a'</em> vs <em>max a'</em>.
+    </div>
+    <div class="pills">
+      <div class="pill pill-on">
+        <span class="when">Behavior = Learning policy</span>
+        On-Policy: SARSA, PPO
+      </div>
+      <div class="pill pill-off">
+        <span class="when">Behavior &ne; Learning policy</span>
+        Off-Policy: Q-learning, DQN
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
